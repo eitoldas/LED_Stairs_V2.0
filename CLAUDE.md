@@ -165,6 +165,8 @@ Run from `Firmware/LED_Stairs_Proto/`. First copy `include/secrets.example.h` to
 - To release, merge `develop` into `main`, put an annotated `vX.Y.Z` tag on that merge
   commit, then build and flash from `main`. Only that build gets the plain version;
   every other build has a suffix, as described at the top of `scripts/version.py`.
+- Straight after a release, fast-forward `develop` to `main` (`git merge --ff-only main`)
+  and push it. Otherwise `develop` builds don't move on to the next version number.
 - The repo is public. Never commit or print `include/secrets.h`, and keep passwords
   and home network details out of code, commits and this file.
 
