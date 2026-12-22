@@ -14,13 +14,6 @@ constexpr uint16_t ANIM_STEP_DELAY_MS   = 480;
 constexpr uint16_t STAIR_HOLD_DELAY_MS  = 3000;
 
 /*
- * Blink animation
- */
-
-constexpr uint16_t BLINK_INTERVAL_MS    = 200;
-constexpr uint8_t  BLINK_COUNT          = 2;
-
-/*
  * Startup animation
  */
 

@@ -43,20 +43,6 @@ void AnimationEngine::scheduleRun(AnimationDirection direction, uint32_t now)
     }
 }
 
-void AnimationEngine::scheduleBlink(uint32_t now, uint16_t intervalMs, uint8_t count)
-{
-    for (uint8_t b = 0; b < count; b++)
-    {
-        uint32_t onAt  = now + (uint32_t)b * 2 * intervalMs;
-        uint32_t offAt = onAt + intervalMs;
-
-        for (uint8_t led = 0; led < m_numLeds; led++)
-        {
-            mergeSchedule(led, onAt, offAt);
-        }
-    }
-}
-
 void AnimationEngine::startStartup()
 {
     m_startupState = StartupState::Running;
