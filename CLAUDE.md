@@ -108,7 +108,7 @@ The PlatformIO project (Arduino framework) is in `Firmware/LED_Stairs_Proto/`.
 | `lib/sensor_driver` | PIR interrupts, noise filter, cooldown |
 | `lib/animation_engine` | On/off schedule per stair, startup animation |
 | `lib/led_driver` | Switches the output pins |
-| `lib/network_manager` | WiFi, OTA, daily refresh, night window; owns the three modules below |
+| `lib/connection_manager` | WiFi, OTA, daily refresh, night window; owns the three modules below |
 | `lib/wifi_driver` | Connection, reconnects, fixed IP |
 | `lib/ntp_driver` | Clock sync |
 | `lib/sun_times_driver` | Sunrise and sunset lookup |
@@ -138,6 +138,8 @@ Run from `Firmware/LED_Stairs_Proto/`. First copy `include/secrets.example.h` to
 | `pio run -e esp32-s3-devkitc-1-ota -t upload` | Flash over WiFi |
 | `pio run -e esp32-s3-devkitc-1-test-ota -t upload` | Flash a test build over WiFi |
 
+- The platform and library versions are pinned in `platformio.ini`. Change them only on
+  purpose, in their own ticket, and retest WiFi, OTA and the sensors afterwards.
 - The test build ignores the night window so the stairs can be tried in the day.
   Flash the normal build again afterwards.
 - There are no automated tests. Check a change by building it, flashing it and

@@ -1,20 +1,20 @@
 #include <Arduino.h>
 
 #include "config.h"
+#include "connection_manager.h"
 #include "current_sensor.h"
 #include "device_info.h"
 #include "logger.h"
 #include "network_config.h"
-#include "network_manager.h"
 #include "settings_store.h"
 #include "stairs_manager.h"
 #include "web_interface.h"
 
-CurrentSensor  currentSensor;
-DeviceInfo     deviceInfo;
-NetworkManager networkManager;
-StairsManager  stairsManager;
-WebInterface   webInterface;
+ConnectionManager connectionManager;
+CurrentSensor     currentSensor;
+DeviceInfo        deviceInfo;
+StairsManager     stairsManager;
+WebInterface      webInterface;
 
 void setup()
 {
@@ -33,14 +33,14 @@ void setup()
 
     currentSensor.init(CURRENT_SENSE_PIN, LOAD_VOLTAGE);
 
-    networkManager.init();
-    stairsManager.init(&networkManager);
-    webInterface.init(&deviceInfo, &currentSensor, &networkManager);
+    connectionManager.init();
+    stairsManager.init(&connectionManager);
+    webInterface.init(&deviceInfo, &currentSensor, &connectionManager);
 }
 
 void loop()
 {
-    networkManager.update();
+    connectionManager.update();
     stairsManager.update();
     currentSensor.update();
     webInterface.update();
