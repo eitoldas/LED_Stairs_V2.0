@@ -34,7 +34,6 @@ public:
     void update();
 
     void scheduleRun(AnimationDirection direction, uint32_t now);
-    void scheduleBlink(uint32_t now, uint16_t intervalMs, uint8_t count);
 
     void startStartup();
 
