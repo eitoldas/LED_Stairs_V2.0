@@ -97,9 +97,22 @@ version list.
   so dimming would need another approach (software PWM or a PWM chip).
 - Analog inputs must be on ADC1 pins, because ADC2 doesn't work while WiFi is active.
 
+## Repo layout
+
+| Path | What it holds |
+|---|---|
+| `firmware/` | The PlatformIO project |
+| `hardware/` | PCB design, one `v<revision>/` folder per board; layout in its README |
+| `enclosure/` | 3D printed case; layout in its README |
+| `README.md` | For visitors: what it is, how to build it, which firmware fits which board |
+| `CHANGELOG.md` | What changed in each firmware version |
+
+A change people would notice gets a line in `CHANGELOG.md` under the unreleased version.
+At release, that heading gets the date.
+
 ## Code layout
 
-The PlatformIO project (Arduino framework) is in `Firmware/LED_Stairs_Proto/`.
+The PlatformIO project (Arduino framework) is in `firmware/`.
 
 | Path | What it does |
 |---|---|
@@ -129,7 +142,7 @@ form in `web_page.h`.
 
 ## Build and flash
 
-Run from `Firmware/LED_Stairs_Proto/`. First copy `include/secrets.example.h` to
+Run from `firmware/`. First copy `include/secrets.example.h` to
 `include/secrets.h` and fill it in.
 
 | Command | Use |
