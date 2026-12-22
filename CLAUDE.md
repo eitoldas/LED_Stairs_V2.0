@@ -41,10 +41,11 @@ Read the card before starting a ticket. Don't build cards that weren't asked for
 ### Ticket numbers
 
 Used from `FIRMWARE V2.0.5` and `HARDWARE V2.1` onwards. Cards in `FIRMWARE V2.0.4`
-and earlier, and branches that already exist, keep their names. Existing cards in the
-later lists get their numbers in one migration; don't number them until asked.
+and earlier, and branches made before the numbering, keep their names. Cards in
+`FEATURES` and `FUTURE FIRMWARE` have no number; they get one when they move into a
+version list.
 
-- Every card title starts with its number: `FW-<n>: <title>` for firmware and
+- Every card title in a version list starts with its number: `FW-<n>: <title>` for firmware and
   `HW-<n>: <title>` for hardware, e.g. `FW-12: Over-current flag`.
 - Enclosure work is `HW`. Repo, docs and tooling work is `FW`.
 - FW and HW count separately, from 1. The next number is the highest one used on the
@@ -161,8 +162,9 @@ Run from `Firmware/LED_Stairs_Proto/`. First copy `include/secrets.example.h` to
   into `develop`. See [Ticket numbers](#ticket-numbers).
 - Open a PR only when asked. The owner tests on the stairs, merges the PRs and
   pushes the tags.
-- Releases are annotated `vX.Y.Z` tags. The rules for version suffixes are described
-  at the top of `scripts/version.py`.
+- To release, merge `develop` into `main`, put an annotated `vX.Y.Z` tag on that merge
+  commit, then build and flash from `main`. Only that build gets the plain version;
+  every other build has a suffix, as described at the top of `scripts/version.py`.
 - The repo is public. Never commit or print `include/secrets.h`, and keep passwords
   and home network details out of code, commits and this file.
 
