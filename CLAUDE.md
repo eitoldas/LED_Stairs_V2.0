@@ -36,8 +36,34 @@ Trello connector). It is the source of truth for what comes next.
 - `HARDWARE Vx.y`: changes for the next board revision.
 - `FEATURES`, `FUTURE FIRMWARE`: ideas not yet assigned to a version.
 
-Read the card before starting a ticket. When the work is done, update the card with
-what was actually built and mark it complete. Don't build cards that weren't asked for.
+Read the card before starting a ticket. Don't build cards that weren't asked for.
+
+### Ticket numbers
+
+Used from `FIRMWARE V2.0.5` and `HARDWARE V2.1` onwards. Cards in `FIRMWARE V2.0.4`
+and earlier, and branches that already exist, keep their names. Existing cards in the
+later lists get their numbers in one migration; don't number them until asked.
+
+- Every card title starts with its number: `FW-<n>: <title>` for firmware and
+  `HW-<n>: <title>` for hardware, e.g. `FW-12: Over-current flag`.
+- Enclosure work is `HW`. Repo, docs and tooling work is `FW`.
+- FW and HW count separately, from 1. The next number is the highest one used on the
+  board plus one, **including archived cards and lists**.
+- A number is never reused or changed, even if the card moves to another version.
+- Branches and PRs carry the same number: branch `feature/FW-12_over_current_flag`,
+  PR title `FW-12: Over-current flag`.
+
+### Working on a ticket
+
+- **Create:** search the board for an existing card first. Put the new one in the list
+  for its version, or in `FEATURES` / `FUTURE FIRMWARE` if it has none. The description
+  says what is wanted and why, what to do, and how to tell it's done.
+- **Update:** keep the description matching what is being built. Add the branch name
+  when work starts and the PR link once it's open. Work that turns out to be separate
+  gets its own card, linked by number.
+- **Complete:** once the PR is merged, make the description say what was actually built
+  and how it was tested, then mark the card complete. Leave it in its list; the whole
+  list is archived at release.
 
 ## Features
 
@@ -131,7 +157,8 @@ Run from `Firmware/LED_Stairs_Proto/`. First copy `include/secrets.example.h` to
 
 ## Git and releases
 
-- Branch `feature/<snake_case_name>` from `develop`, and open PRs into `develop`.
+- Branch `feature/FW-<n>_<snake_case_name>` (or `HW-<n>`) from `develop`, and open PRs
+  into `develop`. See [Ticket numbers](#ticket-numbers).
 - Open a PR only when asked. The owner tests on the stairs, merges the PRs and
   pushes the tags.
 - Releases are annotated `vX.Y.Z` tags. The rules for version suffixes are described
