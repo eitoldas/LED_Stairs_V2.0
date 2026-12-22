@@ -8,7 +8,7 @@
 #if __has_include("secrets.h")
     #include "secrets.h"
 #else
-    #error "Copy include/secrets.example.h to include/secrets.h and fill in your WiFi credentials."
+    #error "Copy include/secrets.example.h to include/secrets.h and fill in your own values."
 #endif
 
 /*
@@ -56,14 +56,12 @@ constexpr uint32_t REFRESH_RETRY_INTERVAL_MS = 5UL * 60UL * 1000UL;
 
 /*
  * Automatic daylight. When on, lights are allowed from sunset to sunrise as
- * reported by api.sunrisesunset.io for this location. The API answers in the
- * location's own local time, so TIMEZONE above must match the location.
+ * reported by api.sunrisesunset.io for SUN_LATITUDE and SUN_LONGITUDE in
+ * secrets.h. The API answers in the location's own local time, so TIMEZONE
+ * above must match the location.
  */
 
 constexpr bool AUTOMATIC_DAYLIGHT = true;
-
-constexpr double SUN_LATITUDE  = 52.112349;
-constexpr double SUN_LONGITUDE = -0.419395;
 
 constexpr char     SUN_API_URL[]      = "https://api.sunrisesunset.io/json";
 constexpr uint32_t SUN_API_TIMEOUT_MS = 5000UL;

@@ -42,9 +42,9 @@ You need [PlatformIO](https://platformio.org/install), either the VS Code extens
 the command line.
 
 1. Copy `firmware/include/secrets.example.h` to `firmware/include/secrets.h`, then fill
-   in your WiFi details and choose an OTA password. Git ignores this file.
-2. In `firmware/include/network_config.h`, set `SUN_LATITUDE`, `SUN_LONGITUDE` and
-   `TIMEZONE` to where you live.
+   in your WiFi details, choose an OTA password and set `SUN_LATITUDE` and
+   `SUN_LONGITUDE` to where you live. Git ignores this file.
+2. In `firmware/include/network_config.h`, set `TIMEZONE` to match that location.
 3. Connect the board over USB and run this from `firmware/`:
 
    ```
@@ -57,7 +57,7 @@ After that, updates can go over WiFi:
 pio run -e esp32-s3-devkitc-1-ota -t upload
 ```
 
-Built firmware contains your WiFi and OTA passwords, so don't share the `.bin` files.
+Built firmware contains your passwords and location, so don't share the `.bin` files.
 
 ## Using it
 
