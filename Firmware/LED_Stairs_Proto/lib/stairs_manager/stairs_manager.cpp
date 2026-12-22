@@ -6,10 +6,10 @@
 
 StairsManager* StairsManager::instance = nullptr;
 
-void StairsManager::init(NetworkManager* networkManager)
+void StairsManager::init(ConnectionManager* connectionManager)
 {
     instance = this;
-    m_networkManager = networkManager;
+    m_connectionManager = connectionManager;
 
     ledDriver.init(LED_PINS, NUM_LEDS);
     animationEngine.init(&ledDriver, NUM_LEDS);
@@ -61,7 +61,7 @@ void StairsManager::update()
         return;
     }
 
-    if (m_networkManager != nullptr && !m_networkManager->isLightsAllowed())
+    if (m_connectionManager != nullptr && !m_connectionManager->isLightsAllowed())
     {
         return;
     }

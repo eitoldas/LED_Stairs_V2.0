@@ -3,10 +3,10 @@
 #include <Arduino.h>
 #include <WebServer.h>
 
+#include "connection_manager.h"
 #include "current_sensor.h"
 #include "device_info.h"
 #include "network_config.h"
-#include "network_manager.h"
 
 /*
  * Small local web server: a status page plus the editable settings. It starts
@@ -18,7 +18,7 @@ class WebInterface
 public:
     void init(const DeviceInfo* deviceInfo,
               const CurrentSensor* currentSensor,
-              const NetworkManager* networkManager);
+              const ConnectionManager* connectionManager);
     void update();
 
 private:
@@ -38,9 +38,9 @@ private:
 
     WebServer m_server{WEB_SERVER_PORT};
 
-    const DeviceInfo*     m_deviceInfo     = nullptr;
-    const CurrentSensor*  m_currentSensor  = nullptr;
-    const NetworkManager* m_networkManager = nullptr;
+    const DeviceInfo*        m_deviceInfo        = nullptr;
+    const CurrentSensor*     m_currentSensor     = nullptr;
+    const ConnectionManager* m_connectionManager = nullptr;
 
     bool m_started = false;
 };

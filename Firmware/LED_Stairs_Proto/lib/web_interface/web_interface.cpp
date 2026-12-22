@@ -12,7 +12,7 @@
 
 static String clockText(uint16_t minutes)
 {
-    char text[6];
+    char text[8];
     snprintf(text, sizeof(text), "%02u:%02u", minutes / 60, minutes % 60);
     return String(text);
 }
@@ -105,18 +105,18 @@ static bool readClock(JsonVariantConst value, uint8_t& hour, uint8_t& minute)
 
 void WebInterface::init(const DeviceInfo* deviceInfo,
                         const CurrentSensor* currentSensor,
-                        const NetworkManager* networkManager)
+                        const ConnectionManager* connectionManager)
 {
-    m_deviceInfo     = deviceInfo;
-    m_currentSensor  = currentSensor;
-    m_networkManager = networkManager;
+    m_deviceInfo        = deviceInfo;
+    m_currentSensor     = currentSensor;
+    m_connectionManager = connectionManager;
 }
 
 void WebInterface::update()
 {
     if (!m_started)
     {
-        if (m_networkManager->isConnected())
+        if (m_connectionManager->isConnected())
         {
             start();
         }
@@ -170,7 +170,7 @@ void WebInterface::handleStatus()
     doc["ip"]            = WiFi.localIP().toString();
 
     struct tm timeinfo {};
-    if (m_networkManager->getLocalTime(&timeinfo))
+    if (m_connectionManager->getLocalTime(&timeinfo))
     {
         char text[9];
         strftime(text, sizeof(text), "%H:%M:%S", &timeinfo);
@@ -181,10 +181,10 @@ void WebInterface::handleStatus()
         doc["time"] = nullptr;
     }
 
-    if (m_networkManager->hasSunTimes())
+    if (m_connectionManager->hasSunTimes())
     {
-        doc["sunrise"] = clockText(m_networkManager->sunriseMinutes());
-        doc["sunset"]  = clockText(m_networkManager->sunsetMinutes());
+        doc["sunrise"] = clockText(m_connectionManager->sunriseMinutes());
+        doc["sunset"]  = clockText(m_connectionManager->sunsetMinutes());
     }
     else
     {
@@ -192,7 +192,7 @@ void WebInterface::handleStatus()
         doc["sunset"]  = nullptr;
     }
 
-    doc["lightsAllowed"] = m_networkManager->isLightsAllowed();
+    doc["lightsAllowed"] = m_connectionManager->isLightsAllowed();
     doc["testBuild"]     = IGNORE_NIGHT_WINDOW;
 
     doc["amps"]  = serialized(String(m_currentSensor->amps(), 2));

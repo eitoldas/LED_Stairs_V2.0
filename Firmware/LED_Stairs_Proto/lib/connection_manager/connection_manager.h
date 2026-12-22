@@ -4,7 +4,7 @@
 #include "sun_times_driver.h"
 #include "wifi_driver.h"
 
-class NetworkManager
+class ConnectionManager
 {
 public:
     void init();
