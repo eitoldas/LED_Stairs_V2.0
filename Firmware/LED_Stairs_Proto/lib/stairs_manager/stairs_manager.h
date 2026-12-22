@@ -1,15 +1,15 @@
 #pragma once
 
 #include "animation_engine.h"
+#include "connection_manager.h"
 #include "led_driver.h"
-#include "network_manager.h"
 #include "sensor_driver.h"
 #include "config.h"
 
 class StairsManager
 {
 public:
-    void init(NetworkManager* networkManager);
+    void init(ConnectionManager* connectionManager);
     void update();
 
 private:
@@ -17,10 +17,10 @@ private:
 
     bool isWithinExitWindow(uint32_t now) const;
 
-    NetworkManager*  m_networkManager = nullptr;
-    LEDDriver        ledDriver;
-    SensorDriver     sensorDriver;
-    AnimationEngine  animationEngine;
+    ConnectionManager* m_connectionManager = nullptr;
+    LEDDriver          ledDriver;
+    SensorDriver       sensorDriver;
+    AnimationEngine    animationEngine;
 
     volatile bool     m_animationPending = false;
     volatile SensorID m_pendingSensor    = SensorID::SENSOR_A;

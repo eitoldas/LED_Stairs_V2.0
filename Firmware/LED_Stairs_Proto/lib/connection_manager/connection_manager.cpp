@@ -1,12 +1,12 @@
 #include <ArduinoOTA.h>
 #include <time.h>
 
+#include "connection_manager.h"
 #include "logger.h"
 #include "network_config.h"
-#include "network_manager.h"
 #include "settings_store.h"
 
-void NetworkManager::init()
+void ConnectionManager::init()
 {
     m_address = addressFromSettings();
     m_wifiDriver.init(WIFI_SSID, WIFI_PASSWORD, m_address);
@@ -14,7 +14,7 @@ void NetworkManager::init()
     m_sunTimesDriver.init(SUN_LATITUDE, SUN_LONGITUDE);
 }
 
-void NetworkManager::update()
+void ConnectionManager::update()
 {
     checkAddressSettings();
     m_wifiDriver.update();
@@ -37,7 +37,7 @@ void NetworkManager::update()
     }
 }
 
-void NetworkManager::checkAddressSettings()
+void ConnectionManager::checkAddressSettings()
 {
     WiFiAddress address = addressFromSettings();
     if (address == m_address)
@@ -63,7 +63,7 @@ void NetworkManager::checkAddressSettings()
     m_wifiDriver.setAddress(m_address);
 }
 
-WiFiAddress NetworkManager::addressFromSettings()
+WiFiAddress ConnectionManager::addressFromSettings()
 {
     const StairSettings& settings = Settings.get();
     WiFiAddress address;
@@ -79,7 +79,7 @@ WiFiAddress NetworkManager::addressFromSettings()
     return address;
 }
 
-void NetworkManager::startOta()
+void ConnectionManager::startOta()
 {
     ArduinoOTA.setHostname(OTA_HOSTNAME);
     ArduinoOTA.setPassword(OTA_PASSWORD);
@@ -92,37 +92,37 @@ void NetworkManager::startOta()
     m_otaStarted = true;
 }
 
-bool NetworkManager::isConnected() const
+bool ConnectionManager::isConnected() const
 {
     return m_wifiDriver.isConnected();
 }
 
-bool NetworkManager::isTimeSynced() const
+bool ConnectionManager::isTimeSynced() const
 {
     return m_ntpDriver.isSynced();
 }
 
-bool NetworkManager::getLocalTime(struct tm* timeinfo) const
+bool ConnectionManager::getLocalTime(struct tm* timeinfo) const
 {
     return m_ntpDriver.isSynced() && m_ntpDriver.getLocalTime(timeinfo);
 }
 
-bool NetworkManager::hasSunTimes() const
+bool ConnectionManager::hasSunTimes() const
 {
     return m_sunTimesDriver.hasTimes();
 }
 
-uint16_t NetworkManager::sunriseMinutes() const
+uint16_t ConnectionManager::sunriseMinutes() const
 {
     return m_sunTimesDriver.sunriseMinutes();
 }
 
-uint16_t NetworkManager::sunsetMinutes() const
+uint16_t ConnectionManager::sunsetMinutes() const
 {
     return m_sunTimesDriver.sunsetMinutes();
 }
 
-bool NetworkManager::isRefreshDue() const
+bool ConnectionManager::isRefreshDue() const
 {
     if (m_hasAttempted && millis() - m_lastAttemptMs < REFRESH_RETRY_INTERVAL_MS)
     {
@@ -146,7 +146,7 @@ bool NetworkManager::isRefreshDue() const
     return timeinfo.tm_yday != m_lastRefreshDay && nowMinutes >= refreshMinutes;
 }
 
-void NetworkManager::refresh()
+void ConnectionManager::refresh()
 {
     m_hasAttempted  = true;
     m_lastAttemptMs = millis();
@@ -181,7 +181,7 @@ void NetworkManager::refresh()
     }
 }
 
-bool NetworkManager::isWithinNightWindow(const struct tm& timeinfo) const
+bool ConnectionManager::isWithinNightWindow(const struct tm& timeinfo) const
 {
     uint16_t nowMinutes   = (uint16_t)(timeinfo.tm_hour * 60 + timeinfo.tm_min);
     const StairSettings& settings = Settings.get();
@@ -203,7 +203,7 @@ bool NetworkManager::isWithinNightWindow(const struct tm& timeinfo) const
     return nowMinutes >= startMinutes || nowMinutes < endMinutes;
 }
 
-bool NetworkManager::isLightsAllowed() const
+bool ConnectionManager::isLightsAllowed() const
 {
     if (IGNORE_NIGHT_WINDOW)
     {
