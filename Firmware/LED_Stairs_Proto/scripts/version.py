@@ -1,14 +1,20 @@
 """
 Stamps the firmware version from git before every build.
 
-    Tagged commit, clean tree    v2.0.0
-    develop                      v2.0.1-dev+a1b2c3d
-    feature/<name>               v2.0.1-feature.<name>+a1b2c3d
-    Uncommitted changes          v2.0.1-dev+a1b2c3d.dirty
+    main, tagged commit, clean       v2.0.4
+    develop, tagged commit, clean    v2.0.4-dev
+    develop                          v2.0.5-dev+a1b2c3d
+    feature/<name>                   v2.0.5-feature.<name>+a1b2c3d
+    main, untagged commit            v2.0.5-main+a1b2c3d
+    Uncommitted changes              v2.0.5-dev+a1b2c3d.dirty
 
-A release is made by tagging a commit vX.Y.Z. Only a clean build of exactly
-that commit gets the plain version; everything else is numbered as the next
-patch, with the branch and commit attached so any build can be traced back.
+A release is made by merging develop into main and tagging that commit
+vX.Y.Z. Only a clean build of exactly that commit from main gets the plain
+version. The same tag built from develop is marked -dev, so a test build of
+a release can't be mistaken for the real one. Everything else is numbered as
+the next patch, with the branch and commit attached so any build can be
+traced back. A checked-out tag (detached HEAD) counts as a release only if
+the commit is on main.
 
 The result goes into include/version_generated.h, which build_info.h includes.
 """
@@ -20,6 +26,7 @@ import subprocess
 Import("env")
 
 PROJECT_DIR = env.subst("$PROJECT_DIR")
+RELEASE_BRANCH = "main"
 OUTPUT_PATH = os.path.join(PROJECT_DIR, "include", "version_generated.h")
 
 
@@ -43,6 +50,15 @@ def channel_for(branch):
     return re.sub(r"[^0-9A-Za-z._-]", ".", branch)
 
 
+# merge-base exits non-zero when HEAD isn't in the branch, which git() turns
+# into None
+def is_on_release_branch():
+    for ref in (RELEASE_BRANCH, "origin/" + RELEASE_BRANCH):
+        if git("merge-base", "--is-ancestor", "HEAD", ref) is not None:
+            return True
+    return False
+
+
 def firmware_version():
     commit = git("rev-parse", "--short", "HEAD")
     if commit is None:
@@ -50,9 +66,13 @@ def firmware_version():
 
     exact = git("describe", "--tags", "--exact-match", "--match", "v[0-9]*")
     dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
+    branch = git("rev-parse", "--abbrev-ref", "HEAD")
 
     if exact and not dirty:
-        return exact
+        if branch == RELEASE_BRANCH or (branch == "HEAD" and is_on_release_branch()):
+            return exact
+        if branch == "develop":
+            return exact + "-dev"
 
     major, minor, patch = 0, 0, 0
     tag = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*")
@@ -60,7 +80,6 @@ def firmware_version():
     if match:
         major, minor, patch = (int(part) for part in match.groups())
 
-    branch = git("rev-parse", "--abbrev-ref", "HEAD")
     version = "v%d.%d.%d-%s+%s" % (major, minor, patch + 1, channel_for(branch), commit)
 
     return version + ".dirty" if dirty else version
