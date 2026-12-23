@@ -143,7 +143,7 @@ form in `web_page.h`.
 ## Build and flash
 
 Run from `firmware/`. First copy `include/secrets.example.h` to
-`include/secrets.h` and fill it in.
+`include/secrets.h` and fill in the WiFi details, OTA password and location.
 
 | Command | Use |
 |---|---|
@@ -182,8 +182,8 @@ Run from `firmware/`. First copy `include/secrets.example.h` to
   every other build has a suffix, as described at the top of `scripts/version.py`.
 - Straight after a release, fast-forward `develop` to `main` (`git merge --ff-only main`)
   and push it. Otherwise `develop` builds don't move on to the next version number.
-- The repo is public. Never commit or print `include/secrets.h`, and keep passwords
-  and home network details out of code, commits and this file.
+- The repo is public. Never commit or print `include/secrets.h`, and keep passwords,
+  the home location and home network details out of code, commits and this file.
 
 ## Known limits
 
