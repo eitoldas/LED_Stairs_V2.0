@@ -177,9 +177,11 @@ Run from `firmware/`. First copy `include/secrets.example.h` to
   into `develop`. See [Ticket numbers](#ticket-numbers).
 - Open a PR only when asked. The owner tests on the stairs, merges the PRs and
   pushes the tags.
-- To release, merge `develop` into `main`, put an annotated `vX.Y.Z` tag on that merge
-  commit, then build and flash from `main`. Only that build gets the plain version;
-  every other build has a suffix, as described at the top of `scripts/version.py`.
+- To release, date the changelog on a `feature/FW-<n>_release_vX.Y.Z` branch from
+  `develop` and merge that into `main` with a PR (a merge commit, not a squash). Put an
+  annotated `vX.Y.Z` tag on the merge commit, then build and flash from `main`. Only that
+  build gets the plain version; every other build has a suffix, as described at the top
+  of `scripts/version.py`.
 - Straight after a release, fast-forward `develop` to `main` (`git merge --ff-only main`)
   and push it. Otherwise `develop` builds don't move on to the next version number.
 - The repo is public. Never commit or print `include/secrets.h`, and keep passwords,

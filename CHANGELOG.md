@@ -2,7 +2,7 @@
 
 Firmware versions, newest first. Each one is a git tag with the same name.
 
-## v2.0.5 (unreleased)
+## v2.0.5 (2026-12-23)
 
 - Releases are now built from `main`; every other build has a suffix in its version
 - Moved to PlatformIO platform 9.0.0 (Arduino core 4), with the versions pinned
