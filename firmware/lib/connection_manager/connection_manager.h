@@ -12,7 +12,6 @@ public:
 
     bool isConnected() const;
     bool isLightsAllowed() const;
-    bool isTimeSynced() const;
     bool getLocalTime(struct tm* timeinfo) const;
 
     bool     hasSunTimes() const;
