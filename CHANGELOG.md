@@ -7,6 +7,7 @@ Firmware versions, newest first. Each one is a git tag with the same name.
 - Releases are now built from `main`; every other build has a suffix in its version
 - Moved to PlatformIO platform 9.0.0 (Arduino core 4), with the versions pinned
 - New folder structure, README and changelog
+- Added the schematic, parts list and Gerbers for the v2.0.0 board
 - The location for the sunset lookup is now set in `secrets.h`
 
 Updating to this version over WiFi works as usual. Going back to an older version needs
