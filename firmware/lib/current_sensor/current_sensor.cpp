@@ -36,16 +36,6 @@ float CurrentSensor::watts() const
     return m_amps * m_loadVoltage;
 }
 
-float CurrentSensor::loadVoltage() const
-{
-    return m_loadVoltage;
-}
-
-uint32_t CurrentSensor::millivolts() const
-{
-    return m_millivolts;
-}
-
 void CurrentSensor::sample()
 {
     uint32_t total = 0;
@@ -55,10 +45,10 @@ void CurrentSensor::sample()
         total += analogReadMilliVolts(m_pin);
     }
 
-    m_millivolts = total / CURRENT_SAMPLE_COUNT;
+    uint32_t millivolts = total / CURRENT_SAMPLE_COUNT;
 
     // VIOUT falls as load current rises with the sensor as fitted, so the
     // zero-current level is subtracted the other way round.
-    m_amps       = (CURRENT_ZERO_MV - (int32_t)m_millivolts)
-                 / (float)CURRENT_SENSITIVITY_MV_PER_A;
+    m_amps = (CURRENT_ZERO_MV - (int32_t)millivolts)
+           / (float)CURRENT_SENSITIVITY_MV_PER_A;
 }

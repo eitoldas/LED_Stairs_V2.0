@@ -97,11 +97,6 @@ bool ConnectionManager::isConnected() const
     return m_wifiDriver.isConnected();
 }
 
-bool ConnectionManager::isTimeSynced() const
-{
-    return m_ntpDriver.isSynced();
-}
-
 bool ConnectionManager::getLocalTime(struct tm* timeinfo) const
 {
     return m_ntpDriver.isSynced() && m_ntpDriver.getLocalTime(timeinfo);
