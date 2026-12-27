@@ -44,6 +44,17 @@ constexpr char OTA_HOSTNAME[] = "led-stairs";
 constexpr uint16_t WEB_SERVER_PORT = 80;
 
 /*
+ * The web server runs in its own task on core 0; the main loop has core 1.
+ * It shares the idle task's priority on purpose: the watchdog reboots the board
+ * if core 0's idle task gets no time for 5 seconds, and the web server can keep
+ * the core busy that long waiting for a slow browser.
+ */
+
+constexpr BaseType_t  WEB_TASK_CORE        = 0;
+constexpr UBaseType_t WEB_TASK_PRIORITY    = tskIDLE_PRIORITY;
+constexpr uint32_t    WEB_TASK_STACK_BYTES = 8192;
+
+/*
  * Daily refresh. Once a day at this local time, fetch fresh NTP time and then
  * the day's sunrise and sunset. It also runs once as soon as WiFi first connects.
  * A failed refresh is retried after the retry interval.

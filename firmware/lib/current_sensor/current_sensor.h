@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <atomic>
 
 class CurrentSensor
 {
@@ -17,6 +18,8 @@ private:
     uint8_t  m_pin         = 0;
     float    m_loadVoltage = 0.0f;
 
-    float    m_amps         = 0.0f;
     uint32_t m_lastSampleMs = 0;
+
+    // Written by the main loop, read by the web task
+    std::atomic<float> m_amps{0.0f};
 };

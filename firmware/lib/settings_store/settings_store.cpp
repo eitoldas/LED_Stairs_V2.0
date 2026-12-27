@@ -33,19 +33,26 @@ void SettingsStore::init()
 
     if (isValid(loaded))
     {
-        m_settings = loaded;
+        set(loaded);
         Log.println("Settings: loaded");
     }
     else
     {
-        m_settings = fallback;
+        set(fallback);
         Log.println("Settings: saved values invalid, using defaults");
     }
 }
 
-const StairSettings& SettingsStore::get() const
+StairSettings SettingsStore::get() const
 {
+    std::lock_guard<std::mutex> lock(m_mutex);
     return m_settings;
+}
+
+void SettingsStore::set(const StairSettings& settings)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_settings = settings;
 }
 
 bool SettingsStore::save(const StairSettings& settings)
@@ -69,7 +76,8 @@ bool SettingsStore::save(const StairSettings& settings)
     m_preferences.putULong("subnet",       settings.subnet);
     m_preferences.putULong("dns",          settings.dns);
 
-    m_settings = settings;
+    // Last, so the main loop never waits for the flash writes above
+    set(settings);
     Log.println("Settings: saved");
     return true;
 }
@@ -77,7 +85,7 @@ bool SettingsStore::save(const StairSettings& settings)
 void SettingsStore::restoreDefaults()
 {
     m_preferences.clear();
-    m_settings = defaults();
+    set(defaults());
     Log.println("Settings: restored defaults");
 }
 

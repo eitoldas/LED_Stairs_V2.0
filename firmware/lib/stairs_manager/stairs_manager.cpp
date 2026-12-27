@@ -21,7 +21,7 @@ void StairsManager::init(ConnectionManager* connectionManager)
 
 void StairsManager::update()
 {
-    const StairSettings& settings = Settings.get();
+    const StairSettings settings = Settings.get();
     animationEngine.setTiming(settings.stepDelayMs, settings.holdDelayMs);
     sensorDriver.setCooldown(settings.retriggerCooldownMs);
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <atomic>
 
 class SunTimesDriver
 {
@@ -17,7 +18,9 @@ private:
     double m_latitude  = 0.0;
     double m_longitude = 0.0;
 
-    bool     m_hasTimes       = false;
-    uint16_t m_sunriseMinutes = 0;
-    uint16_t m_sunsetMinutes  = 0;
+    // Written by the main loop, also read by the web task. m_hasTimes is set
+    // last, so once it is true the times are valid.
+    std::atomic<bool>     m_hasTimes{false};
+    std::atomic<uint16_t> m_sunriseMinutes{0};
+    std::atomic<uint16_t> m_sunsetMinutes{0};
 };

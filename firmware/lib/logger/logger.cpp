@@ -21,50 +21,46 @@ size_t Logger::write(uint8_t c)
 
 size_t Logger::write(const uint8_t* buffer, size_t size)
 {
+    PartialLine& line = m_partial[xPortGetCoreID()];
+
     for (size_t i = 0; i < size; i++)
     {
         char c = (char)buffer[i];
 
         // Stamp a line when its first character arrives; blank lines stay blank
-        if (m_atLineStart && c != '\r' && c != '\n')
+        if (line.atStart && c != '\r' && c != '\n')
         {
-            m_atLineStart = false;
-            writeTimestamp();
+            line.atStart = false;
+            writeTimestamp(line);
         }
 
-        put(c);
+        put(line, c);
     }
 
     return size;
 }
 
-size_t Logger::lineCount() const
+bool Logger::copyLine(uint32_t number, char (&out)[LOG_LINE_LENGTH]) const
 {
-    return m_count;
-}
+    std::lock_guard<std::mutex> lock(m_mutex);
 
-const char* Logger::line(size_t index) const
-{
-    if (index >= m_count)
+    if (number >= m_totalLines || m_totalLines - number > LOG_LINE_COUNT)
     {
-        return "";
+        return false;
     }
 
-    return m_lines[(m_oldest + index) % LOG_LINE_COUNT];
+    memcpy(out, m_lines[number % LOG_LINE_COUNT], LOG_LINE_LENGTH);
+    return true;
 }
 
 uint32_t Logger::totalLines() const
 {
+    std::lock_guard<std::mutex> lock(m_mutex);
     return m_totalLines;
 }
 
-void Logger::put(char c)
+void Logger::put(PartialLine& line, char c)
 {
-    if (m_out != nullptr)
-    {
-        m_out->write((uint8_t)c);
-    }
-
     if (c == '\r')
     {
         return;
@@ -72,21 +68,21 @@ void Logger::put(char c)
 
     if (c == '\n')
     {
-        commitLine();
-        m_atLineStart = true;
+        commitLine(line, true);
+        line.atStart = true;
         return;
     }
 
-    m_current[m_currentLength++] = c;
+    line.text[line.length++] = c;
 
     // Leave room for the terminator; an overlong line just wraps.
-    if (m_currentLength == LOG_LINE_LENGTH - 1)
+    if (line.length == LOG_LINE_LENGTH - 1)
     {
-        commitLine();
+        commitLine(line, false);
     }
 }
 
-void Logger::writeTimestamp()
+void Logger::writeTimestamp(PartialLine& line)
 {
     char text[16];
     time_t now = time(nullptr);
@@ -101,31 +97,32 @@ void Logger::writeTimestamp()
     {
         unsigned long seconds = millis() / 1000;
         snprintf(text, sizeof(text), "<+%02lu:%02lu:%02lu> ",
-            seconds / 3600, seconds / 60 % 60, seconds % 60);   
+            seconds / 3600, seconds / 60 % 60, seconds % 60);
     }
 
     for (const char* p = text; *p != '\0'; p++)
     {
-        put(*p);
+        put(line, *p);
     }
 }
 
-void Logger::commitLine()
+void Logger::commitLine(PartialLine& line, bool endOfLine)
 {
-    m_current[m_currentLength] = '\0';
+    line.text[line.length] = '\0';
 
-    size_t slot = (m_oldest + m_count) % LOG_LINE_COUNT;
-    memcpy(m_lines[slot], m_current, m_currentLength + 1);
+    std::lock_guard<std::mutex> lock(m_mutex);
 
-    if (m_count < LOG_LINE_COUNT)
+    if (m_out != nullptr)
     {
-        m_count++;
-    }
-    else
-    {
-        m_oldest = (m_oldest + 1) % LOG_LINE_COUNT;
+        m_out->write((const uint8_t*)line.text, line.length);
+        if (endOfLine)
+        {
+            m_out->println();
+        }
     }
 
-    m_currentLength = 0;
+    memcpy(m_lines[m_totalLines % LOG_LINE_COUNT], line.text, line.length + 1);
     m_totalLines++;
+
+    line.length = 0;
 }
