@@ -65,7 +65,7 @@ void ConnectionManager::checkAddressSettings()
 
 WiFiAddress ConnectionManager::addressFromSettings()
 {
-    const StairSettings& settings = Settings.get();
+    const StairSettings settings = Settings.get();
     WiFiAddress address;
 
     if (settings.staticIp != 0)
@@ -179,7 +179,7 @@ void ConnectionManager::refresh()
 bool ConnectionManager::isWithinNightWindow(const struct tm& timeinfo) const
 {
     uint16_t nowMinutes   = (uint16_t)(timeinfo.tm_hour * 60 + timeinfo.tm_min);
-    const StairSettings& settings = Settings.get();
+    const StairSettings settings = Settings.get();
 
     uint16_t startMinutes = (uint16_t)(settings.nightStartHour * 60 + settings.nightStartMinute);
     uint16_t endMinutes   = (uint16_t)(settings.nightEndHour * 60 + settings.nightEndMinute);

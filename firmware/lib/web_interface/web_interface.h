@@ -11,6 +11,10 @@
 /*
  * Small local web server: a status page plus the editable settings. It starts
  * once WiFi is connected and is reachable at http://<OTA_HOSTNAME>.local.
+ *
+ * init() and update() belong to the main loop, which only starts the server.
+ * Requests are then handled in a task on the other core, so everything the
+ * handle...() methods use must be safe to share with the main loop.
  */
 
 class WebInterface
@@ -23,6 +27,7 @@ public:
 
 private:
     void start();
+    static void serverTask(void* webInterface);
 
     void handleRoot();
     void handleSerialPage();

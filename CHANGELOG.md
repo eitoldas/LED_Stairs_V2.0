@@ -2,6 +2,11 @@
 
 Firmware versions, newest first. Each one is a git tag with the same name.
 
+## v2.1.0 (unreleased)
+
+- The web server runs on the second core, so an open web page no longer holds up the
+  sensors or lights
+
 ## v2.0.5 (2026-12-23)
 
 - Releases are now built from `main`; every other build has a suffix in its version

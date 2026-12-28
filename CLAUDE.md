@@ -81,7 +81,8 @@ version list.
   a fixed IP from the settings.
 - **OTA updates:** password-protected uploads over WiFi.
 - **Web interface:** `http://led-stairs.local` shows status and editable settings,
-  and `/serial` shows the live log.
+  and `/serial` shows the live log. It runs on the second core, so serving pages doesn't
+  hold up the stairs.
 - **Saved settings:** timings, night window and network address are kept in flash.
 - **Logging:** timestamped lines go to USB serial and a RAM buffer the web page reads.
 - **Current sensing:** measures LED current and estimates power.
@@ -126,7 +127,7 @@ The PlatformIO project (Arduino framework) is in `firmware/`.
 | `lib/wifi_driver` | Connection, reconnects, fixed IP |
 | `lib/ntp_driver` | Clock sync |
 | `lib/sun_times_driver` | Sunrise and sunset lookup |
-| `lib/web_interface` | Web server and JSON API; pages in `web_page.h` and `serial_page.h` |
+| `lib/web_interface` | Web server and JSON API, in its own task on core 0; pages in `web_page.h` and `serial_page.h` |
 | `lib/settings_store` | Runtime settings in NVS flash (global `Settings`) |
 | `lib/logger` | Global `Log` |
 | `lib/current_sensor` | Current and power readings |
@@ -163,7 +164,13 @@ Run from `firmware/`. First copy `include/secrets.example.h` to
 ## Code conventions
 
 - One class per folder in `lib/`, with an `init()` / `update()` lifecycle.
-- Everything runs in one loop. Use `millis()` deadlines, never `delay()`.
+- Everything except the web server runs in one loop, on core 1. Use `millis()`
+  deadlines, never `delay()`.
+- The web task on core 0 shares data with the loop. Anything a web handler reads or
+  changes needs a `std::mutex` or `std::atomic`; `Log` and `Settings` have their own.
+  Only log from those two tasks: `Log` keeps one unfinished line per core.
+- The web task must stay at idle priority, or a stalled browser can trip the watchdog
+  (see `network_config.h`).
 - Interrupts and WiFi events only set `volatile` flags; the main loop does the work.
 - Allman braces, 4 spaces, `PascalCase` classes, `camelCase` methods, `m_camelCase`
   members, `enum class`.
@@ -191,6 +198,9 @@ Run from `firmware/`. First copy `include/secrets.example.h` to
 
 - The daily refresh (NTP and sun times) blocks the loop, usually for about a second
   and for longer if a server doesn't answer. Sensors and animations wait meanwhile.
+- Saving settings writes to flash, which briefly pauses both cores.
+- The web server handles one connection at a time. Each idle connection a browser holds
+  open blocks the others for 5 seconds. The stairs aren't affected.
 - After the network address changes, reconnecting can take 30 seconds or more if the
   first attempt fails.
 - Subnet masks aren't checked for being valid masks.

@@ -114,16 +114,21 @@ void WebInterface::init(const DeviceInfo* deviceInfo,
 
 void WebInterface::update()
 {
-    if (!m_started)
+    if (!m_started && m_connectionManager->isConnected())
     {
-        if (m_connectionManager->isConnected())
-        {
-            start();
-        }
-        return;
+        start();
     }
+}
 
-    m_server.handleClient();
+void WebInterface::serverTask(void* webInterface)
+{
+    WebInterface* self = static_cast<WebInterface*>(webInterface);
+
+    while (true)
+    {
+        self->m_server.handleClient();
+        vTaskDelay(1);
+    }
 }
 
 void WebInterface::start()
@@ -141,6 +146,14 @@ void WebInterface::start()
     MDNS.addService("http", "tcp", WEB_SERVER_PORT);
 
     m_started = true;
+
+    if (xTaskCreatePinnedToCore(serverTask, "web", WEB_TASK_STACK_BYTES, this,
+                                WEB_TASK_PRIORITY, nullptr, WEB_TASK_CORE) != pdPASS)
+    {
+        Log.println("Web: could not start the server task");
+        return;
+    }
+
     Log.printf("Web: serving on http://%s.local (%s)", OTA_HOSTNAME, WiFi.localIP().toString().c_str());
     Log.println();
 }
@@ -259,7 +272,7 @@ void WebInterface::handleRestoreDefaults()
 
 void WebInterface::sendSettings()
 {
-    const StairSettings& settings = Settings.get();
+    const StairSettings settings = Settings.get();
     JsonDocument doc;
 
     doc["stepDelayMs"]         = settings.stepDelayMs;
@@ -295,9 +308,7 @@ void WebInterface::sendError(int code, const char* message)
 // buffer holds, "missed" says how many lines it lost.
 void WebInterface::handleLogs()
 {
-    uint32_t total  = Log.totalLines();
-    uint32_t count  = Log.lineCount();
-    uint32_t oldest = total - count;
+    uint32_t total = Log.totalLines();
 
     uint32_t since = m_server.hasArg("since") ? strtoul(m_server.arg("since").c_str(), nullptr, 10) : 0;
     if (since > total)
@@ -305,17 +316,26 @@ void WebInterface::handleLogs()
         since = 0;
     }
 
-    uint32_t first = (since > oldest) ? since : oldest;
+    // Lines older than the buffer holds are gone, so don't look for them
+    uint32_t first = (total - since > LOG_LINE_COUNT) ? total - LOG_LINE_COUNT : since;
+    uint32_t sent  = 0;
 
     JsonDocument doc;
-    doc["total"]  = total;
-    doc["missed"] = first - since;
-
     JsonArray lines = doc["lines"].to<JsonArray>();
+    char line[LOG_LINE_LENGTH];
+
+    // The main loop can log meanwhile and overwrite a line before it's copied
     for (uint32_t number = first; number < total; number++)
     {
-        lines.add(Log.line(number - oldest));
+        if (Log.copyLine(number, line))
+        {
+            lines.add(line);
+            sent++;
+        }
     }
+
+    doc["total"]  = total;
+    doc["missed"] = total - since - sent;
 
     String body;
     serializeJson(doc, body);

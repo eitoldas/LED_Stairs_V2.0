@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <atomic>
 #include <time.h>
 
 class NTPDriver
@@ -16,5 +17,7 @@ public:
 private:
     const char* m_server   = nullptr;
     const char* m_timezone = nullptr;
-    bool        m_synced   = false;
+
+    // Written by the main loop, also read by the web task
+    std::atomic<bool> m_synced{false};
 };
