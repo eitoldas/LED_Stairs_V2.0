@@ -6,6 +6,9 @@ Firmware versions, newest first. Each one is a git tag with the same name.
 
 - The web server runs on the second core, so an open web page no longer holds up the
   sensors or lights
+- The web page keeps working when a laptop and a phone have it open at the same time, and
+  an idle browser no longer blocks the others
+- Turned off WiFi power saving, for quicker replies from the board
 
 ## v2.0.5 (2026-12-23)
 

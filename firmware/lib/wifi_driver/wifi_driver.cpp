@@ -44,6 +44,11 @@ void WiFiDriver::init(const char* ssid, const char* password, const WiFiAddress&
     }, ARDUINO_EVENT_WIFI_STA_GOT_IP);
 
     WiFi.mode(WIFI_STA);
+
+    // Power saving lets the radio sleep between messages, which makes every
+    // reply slower
+    WiFi.setSleep(false);
+
     applyAddress();
     WiFi.begin(m_ssid, m_password);
 

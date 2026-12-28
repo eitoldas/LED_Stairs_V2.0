@@ -66,7 +66,7 @@ function append(text, className) {
 async function poll() {
   if (!paused) {
     try {
-      const data = await (await fetch("/api/logs?since=" + since)).json();
+      const data = await (await fetch("/api/logs?since=" + since, { signal: AbortSignal.timeout(5000) })).json();
       if (data.total < since) append("Board restarted", "missed");
       if (data.missed > 0) append("... " + data.missed + " lines missed ...", "missed");
       for (const line of data.lines) append(line);
