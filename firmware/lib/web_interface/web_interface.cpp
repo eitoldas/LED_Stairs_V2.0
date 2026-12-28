@@ -103,6 +103,25 @@ static bool readClock(JsonVariantConst value, uint8_t& hour, uint8_t& minute)
     return true;
 }
 
+// Reads the whole body, which can arrive in pieces, and ends it with a zero.
+// The buffer must have room for content_len + 1 bytes.
+static bool readBody(httpd_req_t* request, char* buffer)
+{
+    size_t received = 0;
+    while (received < request->content_len)
+    {
+        int count = httpd_req_recv(request, buffer + received, request->content_len - received);
+        if (count <= 0)
+        {
+            return false;
+        }
+        received += count;
+    }
+
+    buffer[received] = '\0';
+    return true;
+}
+
 void WebInterface::init(const DeviceInfo* deviceInfo,
                         const CurrentSensor* currentSensor,
                         const ConnectionManager* connectionManager)
@@ -120,55 +139,69 @@ void WebInterface::update()
     }
 }
 
-void WebInterface::serverTask(void* webInterface)
+template <esp_err_t (WebInterface::*Handler)(httpd_req_t*)>
+void WebInterface::addRoute(const char* path, httpd_method_t method)
 {
-    WebInterface* self = static_cast<WebInterface*>(webInterface);
-
-    while (true)
+    httpd_uri_t route = {};
+    route.uri      = path;
+    route.method   = method;
+    route.user_ctx = this;
+    route.handler  = [](httpd_req_t* request) -> esp_err_t
     {
-        self->m_server.handleClient();
-        vTaskDelay(1);
-    }
+        WebInterface* self = static_cast<WebInterface*>(request->user_ctx);
+        return (self->*Handler)(request);
+    };
+
+    httpd_register_uri_handler(m_server, &route);
 }
 
 void WebInterface::start()
 {
-    m_server.on("/",                      HTTP_GET,  [this]() { handleRoot(); });
-    m_server.on("/serial",                HTTP_GET,  [this]() { handleSerialPage(); });
-    m_server.on("/api/status",            HTTP_GET,  [this]() { handleStatus(); });
-    m_server.on("/api/settings",          HTTP_GET,  [this]() { handleGetSettings(); });
-    m_server.on("/api/settings",          HTTP_POST, [this]() { handleSaveSettings(); });
-    m_server.on("/api/settings/defaults", HTTP_POST, [this]() { handleRestoreDefaults(); });
-    m_server.on("/api/logs",              HTTP_GET,  [this]() { handleLogs(); });
-    m_server.onNotFound([this]() { handleNotFound(); });
-
-    m_server.begin();
-    MDNS.addService("http", "tcp", WEB_SERVER_PORT);
-
     m_started = true;
 
-    if (xTaskCreatePinnedToCore(serverTask, "web", WEB_TASK_STACK_BYTES, this,
-                                WEB_TASK_PRIORITY, nullptr, WEB_TASK_CORE) != pdPASS)
+    httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+    config.server_port       = WEB_SERVER_PORT;
+    config.core_id           = WEB_TASK_CORE;
+    config.task_priority     = WEB_TASK_PRIORITY;
+    config.stack_size        = WEB_TASK_STACK_BYTES;
+    config.max_open_sockets  = WEB_MAX_CONNECTIONS;
+    config.lru_purge_enable  = true;    // When full, drop the least recently used connection
+    config.max_req_hdr_len   = WEB_MAX_HEADER_BYTES;
+    config.recv_wait_timeout = WEB_STALL_TIMEOUT_S;
+    config.send_wait_timeout = WEB_STALL_TIMEOUT_S;
+
+    esp_err_t error = httpd_start(&m_server, &config);
+    if (error != ESP_OK)
     {
-        Log.println("Web: could not start the server task");
+        Log.printf("Web: could not start the server (%s)\n", esp_err_to_name(error));
         return;
     }
+
+    addRoute<&WebInterface::handleRoot>("/", HTTP_GET);
+    addRoute<&WebInterface::handleSerialPage>("/serial", HTTP_GET);
+    addRoute<&WebInterface::handleStatus>("/api/status", HTTP_GET);
+    addRoute<&WebInterface::handleGetSettings>("/api/settings", HTTP_GET);
+    addRoute<&WebInterface::handleSaveSettings>("/api/settings", HTTP_POST);
+    addRoute<&WebInterface::handleRestoreDefaults>("/api/settings/defaults", HTTP_POST);
+    addRoute<&WebInterface::handleLogs>("/api/logs", HTTP_GET);
+
+    MDNS.addService("http", "tcp", WEB_SERVER_PORT);
 
     Log.printf("Web: serving on http://%s.local (%s)", OTA_HOSTNAME, WiFi.localIP().toString().c_str());
     Log.println();
 }
 
-void WebInterface::handleRoot()
+esp_err_t WebInterface::handleRoot(httpd_req_t* request)
 {
-    m_server.send_P(200, "text/html", WEB_PAGE);
+    return sendPage(request, WEB_PAGE);
 }
 
-void WebInterface::handleSerialPage()
+esp_err_t WebInterface::handleSerialPage(httpd_req_t* request)
 {
-    m_server.send_P(200, "text/html", SERIAL_PAGE);
+    return sendPage(request, SERIAL_PAGE);
 }
 
-void WebInterface::handleStatus()
+esp_err_t WebInterface::handleStatus(httpd_req_t* request)
 {
     JsonDocument doc;
 
@@ -211,23 +244,31 @@ void WebInterface::handleStatus()
     doc["amps"]  = serialized(String(m_currentSensor->amps(), 2));
     doc["watts"] = serialized(String(m_currentSensor->watts(), 1));
 
-    String body;
-    serializeJson(doc, body);
-    m_server.send(200, "application/json", body);
+    return sendJson(request, doc);
 }
 
-void WebInterface::handleGetSettings()
+esp_err_t WebInterface::handleGetSettings(httpd_req_t* request)
 {
-    sendSettings();
+    return sendSettings(request);
 }
 
-void WebInterface::handleSaveSettings()
+esp_err_t WebInterface::handleSaveSettings(httpd_req_t* request)
 {
-    JsonDocument doc;
-    if (deserializeJson(doc, m_server.arg("plain")) || !doc.is<JsonObject>())
+    char body[WEB_MAX_BODY_BYTES + 1];
+    if (request->content_len > WEB_MAX_BODY_BYTES)
     {
-        sendError(400, "Body must be a JSON object");
-        return;
+        return sendBadRequest(request, "Request is too long");
+    }
+
+    if (!readBody(request, body))
+    {
+        return ESP_FAIL;    // Closes the connection
+    }
+
+    JsonDocument doc;
+    if (deserializeJson(doc, body) || !doc.is<JsonObject>())
+    {
+        return sendBadRequest(request, "Body must be a JSON object");
     }
 
     StairSettings settings = Settings.get();
@@ -257,20 +298,19 @@ void WebInterface::handleSaveSettings()
 
     if (!ok || !Settings.save(settings))
     {
-        sendError(400, "One or more settings are missing a valid value or out of range");
-        return;
+        return sendBadRequest(request, "One or more settings are missing a valid value or out of range");
     }
 
-    sendSettings();
+    return sendSettings(request);
 }
 
-void WebInterface::handleRestoreDefaults()
+esp_err_t WebInterface::handleRestoreDefaults(httpd_req_t* request)
 {
     Settings.restoreDefaults();
-    sendSettings();
+    return sendSettings(request);
 }
 
-void WebInterface::sendSettings()
+esp_err_t WebInterface::sendSettings(httpd_req_t* request)
 {
     const StairSettings settings = Settings.get();
     JsonDocument doc;
@@ -287,30 +327,50 @@ void WebInterface::sendSettings()
     doc["subnet"]              = addressText(settings.subnet);
     doc["dns"]                 = addressText(settings.dns);
 
-    String body;
-    serializeJson(doc, body);
-    m_server.send(200, "application/json", body);
+    return sendJson(request, doc);
 }
 
-void WebInterface::sendError(int code, const char* message)
+esp_err_t WebInterface::sendBadRequest(httpd_req_t* request, const char* message)
 {
     JsonDocument doc;
     doc["error"] = message;
 
+    httpd_resp_set_status(request, HTTPD_400);
+    return sendJson(request, doc);
+}
+
+esp_err_t WebInterface::sendPage(httpd_req_t* request, const char* page)
+{
+    httpd_resp_set_type(request, "text/html");
+    return httpd_resp_sendstr(request, page);
+}
+
+esp_err_t WebInterface::sendJson(httpd_req_t* request, const JsonDocument& doc)
+{
     String body;
     serializeJson(doc, body);
-    m_server.send(code, "application/json", body);
+
+    httpd_resp_set_type(request, "application/json");
+    return httpd_resp_send(request, body.c_str(), body.length());
 }
 
 // Returns the log lines a browser hasn't seen yet. Lines are numbered by the
 // logger's running total: a client passes back the "total" it last received
 // as ?since=, and gets only newer lines. If it fell further behind than the
 // buffer holds, "missed" says how many lines it lost.
-void WebInterface::handleLogs()
+esp_err_t WebInterface::handleLogs(httpd_req_t* request)
 {
     uint32_t total = Log.totalLines();
 
-    uint32_t since = m_server.hasArg("since") ? strtoul(m_server.arg("since").c_str(), nullptr, 10) : 0;
+    char query[32];
+    char sinceText[12];
+    uint32_t since = 0;
+    if (httpd_req_get_url_query_str(request, query, sizeof(query)) == ESP_OK
+        && httpd_query_key_value(query, "since", sinceText, sizeof(sinceText)) == ESP_OK)
+    {
+        since = strtoul(sinceText, nullptr, 10);
+    }
+
     if (since > total)
     {
         since = 0;
@@ -337,12 +397,5 @@ void WebInterface::handleLogs()
     doc["total"]  = total;
     doc["missed"] = total - since - sent;
 
-    String body;
-    serializeJson(doc, body);
-    m_server.send(200, "application/json", body);
-}
-
-void WebInterface::handleNotFound()
-{
-    m_server.send(404, "text/plain", "Not found");
+    return sendJson(request, doc);
 }

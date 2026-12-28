@@ -80,8 +80,9 @@ version list.
 - **WiFi:** reconnects by itself and logs drops, reasons and downtime. Uses DHCP or
   a fixed IP from the settings.
 - **OTA updates:** password-protected uploads over WiFi.
-- **Web interface:** `http://led-stairs.local` shows status and editable settings,
-  and `/serial` shows the live log. It runs on the second core, so serving pages doesn't
+- **Web interface:** `http://led-stairs.local`, or the board's IP address, shows status
+  and editable settings, and `/serial` shows the live log. It uses the ESP32's built-in
+  server (`esp_http_server`), which keeps several connections open. It runs on the second core, so serving pages doesn't
   hold up the stairs.
 - **Saved settings:** timings, night window and network address are kept in flash.
 - **Logging:** timestamped lines go to USB serial and a RAM buffer the web page reads.
@@ -169,7 +170,7 @@ Run from `firmware/`. First copy `include/secrets.example.h` to
 - The web task on core 0 shares data with the loop. Anything a web handler reads or
   changes needs a `std::mutex` or `std::atomic`; `Log` and `Settings` have their own.
   Only log from those two tasks: `Log` keeps one unfinished line per core.
-- The web task must stay at idle priority, or a stalled browser can trip the watchdog
+- A web handler must never wait in a busy loop, or it can trip the core 0 watchdog
   (see `network_config.h`).
 - Interrupts and WiFi events only set `volatile` flags; the main loop does the work.
 - Allman braces, 4 spaces, `PascalCase` classes, `camelCase` methods, `m_camelCase`
@@ -199,8 +200,11 @@ Run from `firmware/`. First copy `include/secrets.example.h` to
 - The daily refresh (NTP and sun times) blocks the loop, usually for about a second
   and for longer if a server doesn't answer. Sensors and animations wait meanwhile.
 - Saving settings writes to flash, which briefly pauses both cores.
-- The web server handles one connection at a time. Each idle connection a browser holds
-  open blocks the others for 5 seconds. The stairs aren't affected.
+- The web server keeps several connections open but answers one request at a time. A
+  browser that stops halfway through a request holds up the others for
+  `WEB_STALL_TIMEOUT_S`. The stairs aren't affected.
+- `led-stairs.local` doesn't resolve every time on every device. The IP address always
+  works.
 - After the network address changes, reconnecting can take 30 seconds or more if the
   first attempt fails.
 - Subnet masks aren't checked for being valid masks.

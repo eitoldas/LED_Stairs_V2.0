@@ -45,14 +45,24 @@ constexpr uint16_t WEB_SERVER_PORT = 80;
 
 /*
  * The web server runs in its own task on core 0; the main loop has core 1.
- * It shares the idle task's priority on purpose: the watchdog reboots the board
- * if core 0's idle task gets no time for 5 seconds, and the web server can keep
- * the core busy that long waiting for a slow browser.
+ * The watchdog reboots the board if core 0's idle task gets no time for 5
+ * seconds. The server sleeps while it waits for a browser, so it can sit just
+ * above idle, but a handler must never wait in a busy loop.
  */
 
 constexpr BaseType_t  WEB_TASK_CORE        = 0;
-constexpr UBaseType_t WEB_TASK_PRIORITY    = tskIDLE_PRIORITY;
+constexpr UBaseType_t WEB_TASK_PRIORITY    = tskIDLE_PRIORITY + 1;
 constexpr uint32_t    WEB_TASK_STACK_BYTES = 8192;
+
+// The board has 16 sockets in total. The server uses 3 more for itself, and
+// OTA, NTP and the sun lookup need some too.
+constexpr uint16_t WEB_MAX_CONNECTIONS = 8;
+
+// A browser that stops halfway through a request holds up the others this long
+constexpr uint16_t WEB_STALL_TIMEOUT_S = 3;
+
+constexpr size_t WEB_MAX_HEADER_BYTES = 2048;
+constexpr size_t WEB_MAX_BODY_BYTES   = 1024;
 
 /*
  * Daily refresh. Once a day at this local time, fetch fresh NTP time and then

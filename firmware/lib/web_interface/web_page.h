@@ -117,7 +117,7 @@ function badge(on, text) {
 
 async function loadStatus() {
   try {
-    const s = await (await fetch("/api/status")).json();
+    const s = await (await fetch("/api/status", { signal: AbortSignal.timeout(5000) })).json();
     const rows = [
       row("Lights", badge(s.lightsAllowed, s.lightsAllowed ? "Allowed" : "Daytime, off")),
       row("Time", s.time || "Not synced"),
@@ -213,9 +213,14 @@ document.getElementById("defaults").addEventListener("click", async () => {
   }
 });
 
-loadStatus();
+// Waits for each answer before asking again, so requests can't pile up
+async function pollStatus() {
+  await loadStatus();
+  setTimeout(pollStatus, 2000);
+}
+
+pollStatus();
 loadSettings();
-setInterval(loadStatus, 2000);
 </script>
 </body>
 </html>
