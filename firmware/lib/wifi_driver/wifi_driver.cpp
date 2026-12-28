@@ -45,8 +45,8 @@ void WiFiDriver::init(const char* ssid, const char* password, const WiFiAddress&
 
     WiFi.mode(WIFI_STA);
 
-    // Power saving lets the radio sleep between messages, which makes replies
-    // slow and can miss the lookups for the .local name
+    // Power saving lets the radio sleep between messages, which makes every
+    // reply slower
     WiFi.setSleep(false);
 
     applyAddress();
