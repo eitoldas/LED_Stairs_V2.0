@@ -199,6 +199,8 @@ Run from `firmware/`. First copy `include/secrets.example.h` to
 - The daily refresh (NTP and sun times) blocks the loop, usually for about a second
   and for longer if a server doesn't answer. Sensors and animations wait meanwhile.
 - Saving settings writes to flash, which briefly pauses both cores.
+- The web server handles one connection at a time. Each idle connection a browser holds
+  open blocks the others for 5 seconds. The stairs aren't affected.
 - After the network address changes, reconnecting can take 30 seconds or more if the
   first attempt fails.
 - Subnet masks aren't checked for being valid masks.
